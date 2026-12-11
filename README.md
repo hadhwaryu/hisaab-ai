@@ -129,7 +129,7 @@ The browser checks use an isolated Chromium profile. Set `CHROME_BIN` if Chrome 
 <details>
 <summary>Standalone prototype and synthetic screenshots</summary>
 
-Open the [interactive prototype](prototype/index.html) in a browser to try all five tabs with fictional data.
+Follow the [local preview instructions](docs/visual-guide.md#preview-the-design-prototype) to try all five prototype tabs with fictional data.
 
 | Home | Expenses and Telegram post | Pay next |
 |:--:|:--:|:--:|
@@ -156,7 +156,7 @@ These screenshots show the standalone design prototype. [Follow a \$450 dinner f
 - [Product scope](docs/product.md) and [authoritative group-first behavior](docs/group-first.md)
 - [Architecture flows](docs/architecture.md), [data model](docs/data.md) and [local-runtime decision](docs/adr/001-local-runtime.md)
 - [Implemented local API](docs/local-api.md) and [original API contract](docs/api.md)
-- [UI specification](docs/ui.md), [visual guide](docs/visual-guide.md), [synthetic scenarios](docs/examples.md) and [standalone design prototype](prototype/index.html)
+- [UI specification](docs/ui.md), [visual guide and local prototype preview](docs/visual-guide.md#preview-the-design-prototype) and [synthetic scenarios](docs/examples.md)
 - [Security and operations](docs/security.md), [pilot checklist](docs/pilot-checklist.md), [milestone gates](docs/implementation.md) and [mock delivery decision](docs/adr/002-mock-transport.md)
 
 Keep real member rosters, payment records, and personalized prototypes outside the tracked repository in a local ignored directory. The public prototype uses synthetic examples only. Never commit private pilot data, Telegram tokens, bank details, or repayment history.
