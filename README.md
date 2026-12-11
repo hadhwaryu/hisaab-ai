@@ -66,8 +66,8 @@ flowchart LR
  C --> G[Consolidated group reminders]
 ```
 
-## V3 — single-package pilot
-The included `private/` directory contains the actual ten-member roster, named worked examples and a personalized interactive prototype. Open `private/prototype/index.html` locally. The public-safe prototype and examples remain available for future publication. All demo amounts and payment statuses are invented. Never commit the private directory.
+## Private pilot data
+Keep real member rosters, payment records, and personalized prototypes outside the tracked repository in a local ignored directory. The public prototype uses synthetic examples only. Never commit private pilot data, Telegram tokens, bank details, or repayment history.
 
 ## Additional visual guides
 - [End-to-end flow and UI examples](docs/visual-guide.md)
