@@ -1,4 +1,23 @@
 # Architecture and flows
+
+## Local MVP runtime
+
+The running app uses SQLite and mock Telegram delivery. Optional local AI proposes fields for human confirmation. The deployment section describes the target architecture.
+
+```mermaid
+flowchart TD
+ UI[Responsive Mini App] --> HTTP[Node HTTP and session verification]
+ BOT[Mock bot and verified webhook] --> AUTH[Group identity and authorization]
+ HTTP --> AUTH
+ AUTH --> LEDGER[Drafts, splits and settlements]
+ AUTH --> REPORTS[Rotation and reporting]
+ LEDGER --> DB[(SQLite ledger and outbox)]
+ REPORTS --> DB
+ DB --> WORKER[In-process delivery worker]
+ WORKER --> MOCK[Mock Telegram group messages]
+ HTTP -. optional proposal .-> AI[Local Ollama and speech adapter]
+```
+
 ## Identity and activation
 ```mermaid
 flowchart TD

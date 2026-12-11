@@ -303,3 +303,72 @@ flowchart TD
     L --> M[Update analytics and payer history]
     M --> B
 ```
+
+## Additional diagrams from the README
+
+These preserved versions document earlier design decisions. See the [local MVP runtime](architecture.md#local-mvp-runtime) for the running system.
+
+### Group outing and optional activation
+
+```mermaid
+flowchart TD
+    A[Admin creates group] --> B[Add friends]
+    B --> C[Plan outing]
+    C --> D[Select attending friends]
+    D --> E[Pick next payer]
+    E --> F[Record expense]
+    F --> G[Confirm split]
+    G --> H[Telegram group summary]
+    H --> I[Track repayments]
+    I --> J{Everyone paid?}
+    J -->|No| K[Group reminder]
+    K --> I
+    J -->|Yes| L[Expense settled]
+    L --> M[Analytics and fun reports]
+    M --> C
+    B --> N[Optional friend activation]
+    N --> O[Personal dashboard]
+    O --> F
+    O --> I
+```
+
+### Outing at a glance
+
+```mermaid
+flowchart LR
+ A[Create group] --> B[Add friends without accounts]
+ B --> C[Choose payer]
+ C --> D[Record bill]
+ D --> E[Confirm split]
+ E --> F[Notify group]
+ F --> G[Track repayments]
+ G --> H[Reports and next outing]
+```
+
+### Group payment projection
+
+```mermaid
+flowchart LR
+ A[Admin or activated friend] --> B[Confirm expense]
+ B --> C[(Ledger)]
+ C --> D[Group post with checkmarks]
+ C --> E[Mini App]
+ E --> F[Report or confirm payment]
+ F --> C
+ C --> G[Consolidated group reminders]
+```
+
+### Target production architecture
+
+```mermaid
+flowchart TD
+ T[Telegram bot] --> API[FastAPI modular monolith]
+ M[React Mini App] --> API
+ API --> E[Expense and settlement engine]
+ API --> R[Rotation and analytics]
+ API -. optional .-> AI[Small model adapter]
+ E --> DB[(PostgreSQL)]
+ R --> DB
+ DB --> W[Durable job worker]
+ W --> T
+```
