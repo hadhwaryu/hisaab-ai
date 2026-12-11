@@ -1,30 +1,88 @@
-# Hisab AI
+# Hisab AI v3.0
 
-**Good times. Fair splits. No awkward reminders.**
+An admin-first expense ledger for groups that organize in Telegram. Record a bill for any friend, track external repayments, choose who fronts the next outing and see where the money went. Friends can activate their profiles later and keep their existing history.
 
-Keep a shared record of who paid, who still owes, and whose turn it is to front the next bill. An admin can get the whole group started before anyone else activates an account.
+**Local MVP · Node.js 22 · SQLite · Mock Telegram**
 
-[Interactive prototype](prototype/index.html) · [Original diagrams](#original-chatgpt-diagrams) · [Group-first rules](docs/group-first.md)
+## Run locally
 
-## See the Mini App
+Use Node.js 22.13 or later. The app has no npm package dependencies.
 
-Open the [interactive prototype](prototype/index.html) in a browser to try all five tabs with fictional data.
+```sh
+npm run seed
+npm start
+```
 
-| Home | Expenses and Telegram post | Pay next |
-|:--:|:--:|:--:|
-| <img src="docs/screenshots/home.png" width="250" alt="Group outstanding balance, confirmed repayments, and recent activity" /> | <img src="docs/screenshots/expenses.png" width="250" alt="Group post showing payer, confirmed, reported, and unpaid shares" /> | <img src="docs/screenshots/pay-next.png" width="250" alt="Payer rotation with attendee selections and turn counts" /> |
+Open [127.0.0.1:3000](http://127.0.0.1:3000) and sign in with mock user ID `1`. The seed creates a synthetic ten-person crew with an empty ledger.
 
-| Analytics | Group |
-|:--:|:--:|
-| <img src="docs/screenshots/analytics.png" width="250" alt="Total spending and payer history" /> | <img src="docs/screenshots/group.png" width="250" alt="Group roles and activation status" /> |
+1. Select **Add expense**. Enter a sample bill, choose a payer, and select the friends who shared it.
+2. Select **Review split**, check each share, then select **Confirm expense**.
+3. Open the bill under **Expenses** and select **Record payment** on a share. Enter a sample partial or full repayment.
 
-These screenshots show the standalone design prototype. [Follow a \$450 dinner from split to group digest](docs/examples.md).
+![Mobile group overview with outstanding balances, spending totals and recent expenses](docs/screenshots/overview-mobile.png)
 
-## One outing, from payer selection to settlement
+*Running local app with synthetic bills and repayments.* [View the desktop overview](docs/screenshots/overview.png).
+
+### Try the mock Telegram workflow
+
+Repayments happen outside the app. Hisab AI records them. Group posts, reminders, and payment links use the local Telegram mock. Payment reminders go only to the group.
+
+1. Open **Group** and save the chat ID `mock:-1001`. Record the group's consent, then save its visibility setting separately.
+2. Confirm a sample bill. In **Mock group messages**, select **Open dashboard** on the post to open the bill. The panel updates the original post as payments are recorded.
+3. As an activated member who owes a share, select **Report my payment**, then **Open payment form**. The payment enters the ledger when the member submits the form.
+4. Run `/dashboard` in the mock bot to open the group overview.
+
+Local checks cover group-post buttons, payment callbacks, and Mini App deep links. Verified live chat binding, Telegram registration, outbound delivery, and Telegram mobile compatibility remain pilot work. See the [pilot checklist](docs/pilot-checklist.md).
+
+## What the app does
+
+| Area | Workflow |
+|---|---|
+| Groups and activation | Administrators add placeholders, issue expiring invitations and approve claims after verifying the friend. Activation preserves the member ID and ledger. |
+| Expenses and repayments | Equal or custom splits use integer cents. Confirm an expense draft, record an external payment, confirm or reject receipt, resolve a dispute, or reverse a confirmation with an audit entry. |
+| Telegram | The mock bot accepts explicit commands and private draft confirmation. A durable job projects payment status onto the original mock group message. Admins can retry stale posts with a replacement. |
+| Reminders | One consolidated mock group digest per local day, with quiet hours and separate totals for amounts due and amounts awaiting confirmation. Disputed and fully paid obligations are excluded. |
+| Payer rotation | Random or attendance-adjusted fair selection, with opt-outs and audited overrides. Actual qualifying bills count at most one turn per payer per outing. |
+| Analytics and Wrapped | Date filters, spending by category and venue, attendance, advances, personal shares, outstanding balances and positive awards. Repayments leave group spending unchanged. |
+
+### Mobile settlement detail
+
+![Mobile expense detail with synthetic payment states](docs/screenshots/settlements-mobile.png)
+
+### Spending analytics
+
+![Desktop spending report from synthetic expenses](docs/screenshots/analytics.png)
+
+[View spending analytics at full size](docs/screenshots/analytics.png).
+
+## How it fits together
+
+The local MVP is a Node.js modular monolith with SQLite and application-side reports.
+
+- The Mini App and bot check group access before handling expenses, repayments, rotation, or reports.
+- SQLite stores the ledger and queues group-post updates. An in-process worker applies those updates through the mock Telegram transport.
+- Optional local AI proposes draft fields for a person to review and confirm.
 
 ```mermaid
 flowchart TD
-    A[Admin creates group] --> B[Add all ten friends]
+ UI[Responsive Mini App] --> HTTP[Node HTTP and session verification]
+ BOT[Mock bot and verified webhook] --> AUTH[Group identity and authorization]
+ HTTP --> AUTH
+ AUTH --> LEDGER[Drafts, splits and settlements]
+ AUTH --> REPORTS[Rotation and reporting]
+ LEDGER --> DB[(SQLite ledger and outbox)]
+ REPORTS --> DB
+ DB --> WORKER[In-process delivery worker]
+ WORKER --> MOCK[Mock Telegram group messages]
+ HTTP -. optional proposal .-> AI[Local Ollama and speech adapter]
+```
+
+<details>
+<summary>Product workflow diagrams</summary>
+
+```mermaid
+flowchart TD
+    A[Admin creates group] --> B[Add friends]
     B --> C[Plan outing]
     C --> D[Select attending friends]
     D --> E[Pick next payer]
@@ -44,7 +102,21 @@ flowchart TD
     O --> I
 ```
 
-### How payment status reaches the group
+```mermaid
+flowchart LR
+ A[Create group] --> B[Add friends without accounts]
+ B --> C[Choose payer]
+ C --> D[Record bill]
+ D --> E[Confirm split]
+ E --> F[Notify group]
+ F --> G[Track repayments]
+ G --> H[Reports and next outing]
+```
+
+</details>
+
+<details>
+<summary>Original production architecture from the engineering kit</summary>
 
 ```mermaid
 flowchart LR
@@ -55,25 +127,6 @@ flowchart LR
  E --> F[Report or confirm payment]
  F --> C
  C --> G[Consolidated group reminders]
-```
-
-A reported payment shows as awaiting confirmation. The group post gets a paid checkmark after the payer or admin confirms receipt. Reminders are consolidated into the group chat.
-
-## Architecture and implementation
-
-The local pilot uses Node.js and SQLite. This checkout includes the local storage foundation and the interactive design prototype. See [the local runtime decision](docs/adr/001-local-runtime.md) and [implementation milestones](docs/implementation.md).
-
-### Original product flow and target architecture
-
-```mermaid
-flowchart LR
- A[Create group] --> B[Add friends without accounts]
- B --> C[Choose payer]
- C --> D[Record bill]
- D --> E[Confirm split]
- E --> F[Notify group]
- F --> G[Track repayments]
- G --> H[Reports and next outing]
 ```
 
 ```mermaid
@@ -89,9 +142,73 @@ flowchart TD
  W --> T
 ```
 
-## Original ChatGPT diagrams
+</details>
 
-The complete experience diagram appears above. The diagrams below include earlier design iterations. See the [V3 group-first rules](docs/group-first.md) and [local runtime decision](docs/adr/001-local-runtime.md) for current behavior and architecture.
+## Other ways to run locally
+
+### Private pilot
+
+With the owner-supplied kit extracted into the workspace, seed and run the pilot in its own ignored database.
+
+```sh
+HISAB_DB=data/pilot.db npm run seed -- private/roster.json
+HISAB_DB=data/pilot.db npm start
+```
+
+Mock user `1` is the pilot administrator. Keep this mode on a trusted local machine. A mock user ID represents a test identity and requires no Telegram credentials.
+
+### Docker
+
+```sh
+docker compose up --build -d
+docker compose exec hisab npm run seed
+```
+
+The Compose file publishes to loopback and persists the SQLite store in a named volume. Compose configuration validation passed. A container build requires a running Docker daemon and was not verified in this workspace.
+
+## Optional draft assistance
+
+Manual entry is always available. Set `HISAB_OLLAMA_MODEL` to a model already running on the loopback Ollama endpoint at port 11434. To enable transcription as well, set `HISAB_VOICE=1` and run a whisper-compatible server on loopback port 8080 at `/v1/audio/transcriptions`. AI suggestions fill only the title and amount. Review the payer, participants and split before confirming. Adapter tests use mocked providers.
+
+## Verification
+
+CI runs the JavaScript syntax check and Node test suite.
+
+```sh
+npm run check
+npm test
+```
+
+Run browser checks and screenshot capture locally.
+
+```sh
+npm run test:e2e
+npm run screenshots
+```
+
+The browser checks use an isolated Chromium profile. Set `CHROME_BIN` if Chrome or Chromium is installed at a different path. Screenshot generation runs against its own in-memory synthetic database. See the [verification record](docs/progress.md) for coverage and remaining pilot checks.
+
+## Design reference
+
+<details>
+<summary>Standalone prototype and synthetic screenshots</summary>
+
+Open the [interactive prototype](prototype/index.html) in a browser to try all five tabs with fictional data.
+
+| Home | Expenses and Telegram post | Pay next |
+|:--:|:--:|:--:|
+| <img src="docs/screenshots/home.png" width="250" alt="Group outstanding balance, confirmed repayments, and recent activity" /> | <img src="docs/screenshots/expenses.png" width="250" alt="Group post showing payer, confirmed, reported, and unpaid shares" /> | <img src="docs/screenshots/pay-next.png" width="250" alt="Payer rotation with attendee selections and turn counts" /> |
+
+| Analytics | Group |
+|:--:|:--:|
+| <img src="docs/screenshots/prototype-analytics.png" width="250" alt="Total spending and payer history" /> | <img src="docs/screenshots/group.png" width="250" alt="Group roles and activation status" /> |
+
+These screenshots show the standalone design prototype. [Follow a \$450 dinner from split to group digest](docs/examples.md).
+
+</details>
+
+<details>
+<summary>Earlier design diagrams</summary>
 
 ### Product lifecycle
 
@@ -325,7 +442,7 @@ flowchart TD
     M --> B
 ```
 
-## Explore the design
+</details>
 
 | Topic | Design reference |
 |----|----|
@@ -335,6 +452,14 @@ flowchart TD
 | Mini App navigation and wireframes | [UI specification](docs/ui.md) |
 | Bot, API, security, and release checks | [API contracts](docs/api.md) · [Security](docs/security.md) · [Acceptance criteria](docs/implementation.md) |
 
-## Private pilot data
+## Engineering notes
+
+- [Product scope](docs/product.md) and [authoritative group-first behavior](docs/group-first.md)
+- [Architecture flows](docs/architecture.md), [data model](docs/data.md) and [local-runtime decision](docs/adr/001-local-runtime.md)
+- [Implemented local API](docs/local-api.md) and [original API contract](docs/api.md)
+- [UI specification](docs/ui.md), [visual guide](docs/visual-guide.md), [synthetic scenarios](docs/examples.md) and [standalone design prototype](prototype/index.html)
+- [Security and operations](docs/security.md), [pilot checklist](docs/pilot-checklist.md), [milestone gates](docs/implementation.md) and [mock delivery decision](docs/adr/002-mock-transport.md)
 
 Keep real member rosters, payment records, and personalized prototypes outside the tracked repository in a local ignored directory. The public prototype uses synthetic examples only. Never commit private pilot data, Telegram tokens, bank details, or repayment history.
+
+License selection remains pending.

@@ -1,1 +1,1 @@
-{"name":"hisab-ai","version":"3.0.0","private":true,"type":"module","engines":{"node":">=22.13"},"scripts":{"start":"node src/server.js","seed":"node src/seed.js","test":"node --test","check":"node scripts/check.js"}}
+{"name":"hisab-ai","version":"3.0.0","private":true,"type":"module","engines":{"node":">=22.13"},"scripts":{"start":"node src/server.js","seed":"node src/seed.js","test":"node --test","check":"node scripts/check.js","test:e2e":"node scripts/browser-smoke.js","screenshots":"node scripts/browser-smoke.js --screenshots","backup":"node scripts/backup.js"}}
