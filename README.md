@@ -4,14 +4,16 @@ An admin-first expense ledger for groups that organize in Telegram. Record a bil
 
 **Local MVP · Node.js 22 · SQLite · Mock Telegram**
 
-[Launch the interactive prototype](https://hadhwaryu.github.io/hisaab-ai/) to try all five tabs with synthetic data. You can also [run it locally](docs/visual-guide.md#preview-the-design-prototype).
+[Open the live prototype](https://hadhwaryu.github.io/hisaab-ai/) to try all five tabs with synthetic data.
+
+[Play the browser tour](https://hadhwaryu.github.io/hisaab-ai/?tour=1) to switch tabs every three seconds. Select **Pause tab tour** to stay on a tab.
 
 <details>
-<summary>Watch the 15-second prototype tour</summary>
+<summary>View the GIF preview</summary>
 
 [![Animated prototype tour of Home, Expenses, Pay next, Analytics, and Group](docs/screenshots/prototype-tour.gif)](https://hadhwaryu.github.io/hisaab-ai/prototype-tour.gif)
 
-The preview pauses for three seconds on each tab. If the preview stays on one frame, [open the looping GIF directly](https://hadhwaryu.github.io/hisaab-ai/prototype-tour.gif).
+If your viewer shows a still image, use the browser tour above. You can also [open the GIF directly](https://hadhwaryu.github.io/hisaab-ai/prototype-tour.gif).
 
 </details>
 
