@@ -12,6 +12,24 @@ An admin-first expense ledger for groups that organize in Telegram. Record a bil
 
 *Home → Expenses → Pay next → Analytics → Group. The GIF holds each tab for three seconds, then loops.* [Open the GIF directly](https://hadhwaryu.github.io/hisaab-ai/prototype-tour.gif).
 
+## From outing to settled bill
+
+Choose who fronts the bill, review the split, and share it with the group. Hisab AI updates the original Telegram post as repayments are reported and confirmed.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/telegram-repayment-confirmed.png">
+  <img src="docs/screenshots/telegram-repayment-loop.gif" width="432" height="356" alt="The same mock Telegram dinner post updates Sam’s $45 share from Unpaid to Sent to Paid.">
+</picture>
+
+In this mock example, Sam reports an external payment and the post shows **Sent**. When the original payer or an admin confirms receipt, it shows **Paid ✓**. [View the still image](docs/screenshots/telegram-repayment-confirmed.png).
+
+<details>
+<summary>See the four-step walkthrough</summary>
+
+![Local app screenshots and illustrated mock Telegram posts show how to select attendees and draw a payer, confirm the split, share the bill, and verify repayment.](docs/screenshots/product-walkthrough.png)
+
+</details>
+
 ## Run locally
 
 Use Node.js 22.13 or later. The app has no npm package dependencies.
