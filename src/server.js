@@ -8,6 +8,7 @@ import { history, select } from './rotation.js';
 import { telegram, verifyInitData, safeEqual } from './telegram.js';
 import { bot } from './bot.js';
 import { report } from './reports.js';
+import { assistant } from './ai.js';
 
 const files={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/style.css':['style.css','text/css']};
 const json='application/json; charset=utf-8';
@@ -37,7 +38,7 @@ export function app(db,options={}) {
     return {token:claims+'.'+sign(claims)};
   };
   function authenticate(req) {
-    const [claims,signature]=(req.headers.authorization?.replace(/^Bearer /,'') ?? '').split('.');
+    const [,claims,signature]=/^Bearer ([\w-]+)\.([\w-]+)$/.exec(req.headers.authorization ?? '') ?? [];
     requireThat(claims && safeEqual(signature,sign(claims)),'Sign in required',401);
     const {user,exp}=JSON.parse(Buffer.from(claims,'base64url'));
     requireThat(exp>Date.now(),'Session expired',401);
@@ -174,5 +175,6 @@ if(process.argv[1] && import.meta.url===new URL(process.argv[1],'file:').href) {
   const host=process.env.HOST || '127.0.0.1';
   const port=Number(process.env.PORT || '3000');
   app(openStore(),{mock:process.env.HISAB_MOCK!=='0',botToken:process.env.TELEGRAM_BOT_TOKEN,
-    webhookSecret:process.env.TELEGRAM_WEBHOOK_SECRET}).listen(port,host,()=>console.log('Hisab AI at http://%s:%d',host,port));
+    webhookSecret:process.env.TELEGRAM_WEBHOOK_SECRET,
+    ai:process.env.HISAB_OLLAMA_MODEL ? assistant({model:process.env.HISAB_OLLAMA_MODEL,voice:process.env.HISAB_VOICE==='1'}):null}).listen(port,host,()=>console.log('Hisab AI at http://%s:%d',host,port));
 }
