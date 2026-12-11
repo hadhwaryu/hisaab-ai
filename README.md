@@ -4,6 +4,17 @@ An admin-first expense ledger for groups that organize in Telegram. Record a bil
 
 **Local MVP · Node.js 22 · SQLite · Mock Telegram**
 
+[Open the interactive prototype](prototype/index.html) from a local checkout to try all five tabs with synthetic data. If you're reading on GitHub, follow the [local preview instructions](docs/visual-guide.md#preview-the-design-prototype).
+
+<details>
+<summary>Watch the 15-second prototype tour</summary>
+
+[![Animated prototype tour of Home, Expenses, Pay next, Analytics, and Group](docs/screenshots/prototype-tour.gif)](prototype/index.html)
+
+The preview pauses for three seconds on each tab. Select the GIF to open the interactive prototype.
+
+</details>
+
 ## Run locally
 
 Use Node.js 22.13 or later. The app has no npm package dependencies.
