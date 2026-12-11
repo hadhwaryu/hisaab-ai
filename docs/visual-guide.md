@@ -46,7 +46,11 @@ flowchart TD
 | Analytics | Spending, advances and turns | No recorded spending |
 | Group | Member activation and reminder preview | Invite friends |
 
-Use the standalone HTML prototypes for visual reference. Production must enforce server-side permissions and durable storage.
+### Preview the design prototype
+
+In a local checkout, open `prototype/index.html` directly in your browser. The standalone preview uses fictional data and runs without the app server. On macOS, run `open prototype/index.html` from the repository root.
+
+For the working local app, follow the [README setup](../README.md#run-locally).
 
 ## Diagrams from the original ChatGPT design
 
