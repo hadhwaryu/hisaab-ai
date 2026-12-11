@@ -1,7 +1,7 @@
 # Pilot checklist
 
 - Obtain owner approval for live traffic, hosting and group chat visibility before preparing a live pilot.
-- Implement and independently review verified live chat binding, outbound Telegram delivery, Mini App button/deep links, and callback handling. Exercise private onboarding and group privacy mode on Telegram mobile.
+- Implement and independently review verified live chat binding and outbound Telegram delivery. Register the Main Mini App, replace the mock bot URL, and verify the existing launch and callback flows in Telegram mobile. Exercise private onboarding and group privacy mode.
 - Configure HTTPS, a webhook secret and bot token under managed secret storage. Disable the loopback mock identity endpoint. Bind the service behind a trusted network boundary.
 - Review authorization, capacity, storage encryption, rate limits, session lifecycle and backup retention against the intended hosting environment.
 - Verify group-only reminder routing, consent changes, quiet hours and the behavior when a group message is deleted.

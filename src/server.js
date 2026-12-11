@@ -6,6 +6,7 @@ import { identity, requireThat, audit } from './identity.js';
 import { ledger } from './ledger.js';
 import { history, select } from './rotation.js';
 import { telegram, verifyInitData, safeEqual } from './telegram.js';
+import { expenseView, launch, reportCallback } from './launch.js';
 import { bot } from './bot.js';
 import { report } from './reports.js';
 import { assistant } from './ai.js';
@@ -49,12 +50,15 @@ export function app(db,options={}) {
     const page=Math.max(0,Math.min(10000,Number.parseInt(query.get('page')||'0',10)||0));
     const expenses=r.all('expense',g).filter(e=>e.state!=='draft').sort((a,b)=>b.at-a.at);
     return {group,actor,members:history(r,g).map(({user,...m})=>({...m,linked:Boolean(user)})),
-      expenses:expenses.slice(page*30,(page+1)*30).map(e=>({...e,notification:r.get('job',e.id)?.state,
-        shares:l.shares(e).map(s=>({...s,...l.balance(s),payments:l.payments(s)}))})),
+      expenses:expenses.slice(page*30,(page+1)*30).map(e=>expenseView(r,l,e)),
       hasMore:expenses.length>(page+1)*30,
       claims:admin?r.all('claim',g).filter(c=>c.state==='pending' && c.expires>Date.now()):[],
-      messages:admin?t.messages(g).slice(-20):[],audit:admin?r.all('audit',g).slice(-30).reverse():[],
+      messages:options.mock?t.messages(g).filter(m=>m.chat===group.chat).slice(-20):[],audit:admin?r.all('audit',g).slice(-30).reverse():[],
       analytics:report(r,l,g),events:r.all('event',g).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30)};
+  }
+  function botReply(update,mockGroup) {
+    const reply=bot(r,i,l,t,update,mockGroup);
+    return typeof reply==='string'?{reply}:reply;
   }
   async function dispatch(req,url) {
     const path=url.pathname.replace(/^\/v1\//,'');
@@ -65,15 +69,25 @@ export function app(db,options={}) {
       requireThat(typeof body.user==='string' && /^[1-9]\d{0,14}$/.test(body.user),'Invalid mock identity');
       return session(body.user);
     }
-    if(path==='auth/telegram' && method==='POST') return session(verifyInitData(body.initData,options.botToken));
+    if(path==='auth/telegram' && method==='POST') {
+      const user=verifyInitData(body.initData,options.botToken);
+      return {...session(user),startParam:new URLSearchParams(body.initData).get('start_param')};
+    }
     if(path==='telegram/webhook' && method==='POST') {
       requireThat(options.webhookSecret && safeEqual(req.headers['x-telegram-bot-api-secret-token'],options.webhookSecret),'Invalid webhook secret',401);
       requireThat(Number.isSafeInteger(body.update_id) && body.update_id>=0,'Invalid update ID');
-      return r.atomic(()=>r.request('telegram:'+body.update_id,JSON.stringify(body),()=>({reply:bot(r,i,l,t,body)})));
+      return r.atomic(()=>r.request('telegram:'+body.update_id,JSON.stringify(body),()=>body.callback_query ? reportCallback(r,i,l,body.callback_query) : botReply(body)));
     }
     const user=authenticate(req);
+    if(path==='mini-app/launch' && method==='GET') return launch(r,i,l,user,url.searchParams.get('start'));
+    if(path==='mock/callback' && method==='POST' && options.mock) {
+      const message=r.get('message',body.message);
+      requireThat(message?.telegramId,'This button is unavailable',404);
+      return reportCallback(r,i,l,{id:randomBytes(12).toString('hex'),from:{id:Number(user)},data:body.data,
+        message:{message_id:message.telegramId,chat:{type:'supergroup',id:Number(message.chat.slice(5))}}});
+    }
     if(path==='mock/bot' && method==='POST' && options.mock) {
-      return r.atomic(()=>({reply:bot(r,i,l,t,{message:{from:{id:Number(user)},chat:{type:'private'},text:body.text}})}));
+      return r.atomic(()=>botReply({message:{from:{id:Number(user)},chat:{type:'private'},text:body.text}},body.group));
     }
     const [resource,key,action,sub,tail]=path.split('/');
     if(resource==='groups' && method==='GET') {

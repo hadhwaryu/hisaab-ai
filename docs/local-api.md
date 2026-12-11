@@ -15,3 +15,10 @@ Requests use JSON and a bearer session. All writes accept an optional `Idempoten
 | Optional AI | `POST /groups/{g}/ai`, returns title and cents only |
 
 The Group view includes delivery status and the last 20 mock messages for administrators. A mock chat ID takes the form `mock:-1001`. Save the chat binding before enabling named visibility. The mock review screen shows reactions to persisted jobs and never calls the Telegram API.
+
+## Mini App launches and mock callbacks
+
+- `GET /v1/mini-app/launch?start=...` resolves an authenticated `group_<uuid>`, `expense_<uuid>` or `pay_<uuid>` target. An expense link works even when the expense is outside the current history page. A payment link opens only for the debtor while an undisputed balance is available to report.
+- Mock group messages expose Bot API-shaped `reply_markup.inline_keyboard` rows. The preview maps the URL button’s `startapp` value to a same-origin launch. Telegram authentication uses `start_param` from verified initData.
+- `POST /v1/mock/callback` accepts `message` and `data` and derives the actor from the current bearer session. The webhook accepts Telegram-shaped `callback_query` updates and uses the same validation. A callback must match the current group binding, post ID and chat ID. It expires seven days after the original post. The reply exposes an acknowledgement and a separate launch button for the debtor; it does not record payment.
+- The mock bot’s `/dashboard` reply includes a group launch button. The fixed mock bot name models the [Telegram Main Mini App link format](https://core.telegram.org/bots/webapps#launching-the-main-mini-app) and is routed only to localhost by the preview.

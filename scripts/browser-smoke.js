@@ -128,6 +128,35 @@ try {
   await click('[data-action=refresh]');
   await text('Browser test dinner');
   assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"));
+  await api('/groups/'+group.id+'/settings',{chat:'mock:-1024'},token);
+  await api('/groups/'+group.id+'/settings',{named:true},token);
+  const debtor=adminView.members.find(member=>member.name==='Sam');
+  const callbackBill=await api('/groups/'+group.id+'/expenses/drafts',{title:'Callback smoke test',total:1000,
+    payer:adminView.actor.id,participants:[debtor.id]},token);
+  await api('/expenses/'+callbackBill.id+'/confirm',{},token);
+  await until(async()=>(await api('/groups/'+group.id,null,token)).messages.some(m=>m.expense===callbackBill.id));
+  await click('[data-action=tab][data-key=Group]');
+  await text('Callback smoke test');
+  await click(`.mock-message a[href*="expense_${callbackBill.id}"]`);
+  await until(()=>evaluate("document.querySelector('dialog[open] h2')?.textContent==='Callback smoke test'"));
+  await click('dialog [data-action=close]');
+  await click('[data-action=tab][data-key=Group]');
+  await text('Callback smoke test');
+  const callbackPost=(await api('/groups/'+group.id,null,token)).messages.find(m=>m.expense===callbackBill.id);
+  await click(`[data-action=callback][data-key="${callbackPost.id}"]`);
+  await click('dialog a[href*="pay_"]');
+  await until(()=>evaluate("document.querySelector('dialog[open] h2')?.textContent==='Record payment'"));
+  await click('dialog [data-form=pay] .primary');
+  await text('Awaiting confirmation');
+  await until(async()=>(await api('/groups/'+group.id,null,token)).messages.find(m=>m.id===callbackPost.id)?.text.includes('awaiting confirmation'));
+  await click('dialog [data-action=close]');
+  await click('[data-action=tab][data-key=Group]');
+  await until(()=>evaluate("Boolean(document.querySelector('[data-form=bot]'))"));
+  await fill('[data-form=bot] [name=text]','/dashboard');
+  await click('[data-form=bot] button');
+  await click(`.message-link[href*="group_${group.id}"]`);
+  await text('Group overview');
+  console.log('Mock Telegram passed: group URL button, payment callback, original post refresh and bot dashboard link');
   console.log('Mobile Chromium passed: group creation, member, invite, expense, report, confirmation, draw, reports and historical access');
   if(process.argv.includes('--screenshots')) {
     async function mutate(path,body) {return api('/groups/'+demo.id+path,body,token);}

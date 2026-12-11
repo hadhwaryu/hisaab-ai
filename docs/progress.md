@@ -27,9 +27,13 @@ The milestone order and acceptance criteria are in [implementation.md](implement
 ### Commands
 
 - `npm run check` parses every JavaScript module. The JavaScript implementation has no TypeScript build.
-- `npm test` runs 11 unit, persistence, HTTP integration and security-focused tests.
+- `npm test` runs 13 unit, persistence, HTTP integration and security-focused tests.
 - `npm run screenshots` runs the 390 px Chromium workflow and captures the overview, settlement and analytics examples. The workflow covers group creation, placeholder creation, invitation redemption, expense review and confirmation, payment report and confirmation, rotation, reports, and viewing existing history after activation.
 - `docker compose config --quiet` validates the Compose configuration.
 - `npm run seed`, `npm run backup -- data/verification-backup.db` and an independent open of the backup verified local database setup and recovery.
 
-Tests that open a loopback socket required sandbox approval on this host. The worker uses a local mock. Live routing, button/deep-link behavior and real-client verification remain in the [pilot checklist](pilot-checklist.md).
+Tests that open a loopback socket required sandbox approval on this host. The worker uses a local mock. Live routing and real-client verification remain in the [pilot checklist](pilot-checklist.md).
+
+### Mock Telegram interaction follow-up
+
+The mobile Chromium test clicks a group post’s URL button, resolves a debtor callback, opens the payment form, submits a report, verifies the original post refresh, and opens the group from the bot dashboard link. The HTTP tests verify webhook secret enforcement, duplicate callback delivery and signed launch parameters. Unit tests cover forged chat and message IDs, callback expiry, unrelated actors and repeated payment attempts.

@@ -15,7 +15,7 @@ npm run seed
 npm start
 ```
 
-Open [localhost:3000](http://127.0.0.1:3000) and sign in with mock user ID `1`. The seed creates a synthetic ten-person crew without any financial activity. To try the group-message workflow, open **Group**, save the mock chat ID `mock:-1001`, then save the visibility setting after recording the group's consent. Add an expense, review the split, and record a partial or full payment. The **Mock group messages** panel shows updates to the original post.
+Open [localhost:3000](http://127.0.0.1:3000) and sign in with mock user ID `1`. The seed creates a synthetic ten-person crew without any financial activity. To try the group-message workflow, open **Group**, save the mock chat ID `mock:-1001`, then save the visibility setting after recording the group's consent. Add an expense, review the split, and record a partial or full payment. The **Mock group messages** panel shows updates to the original post. Use **Open dashboard** on the post to open the bill. An activated member who owes a share can use **Report my payment** and then **Open payment form**. The payment enters the ledger when the member submits the form. The mock bot command `/dashboard` includes a link to the group overview.
 
 ### Private pilot
 
@@ -153,4 +153,4 @@ The browser checks use an isolated Chromium profile. Set `CHROME_BIN` if Chrome 
 - [UI specification](docs/ui.md), [visual guide](docs/visual-guide.md), [synthetic scenarios](docs/examples.md) and [standalone design prototype](prototype/index.html)
 - [Security and operations](docs/security.md), [pilot checklist](docs/pilot-checklist.md), [milestone gates](docs/implementation.md) and [mock delivery decision](docs/adr/002-mock-transport.md)
 
-The local MVP uses SQLite and application-side reports. The Telegram transport is a mock. Live group binding, Telegram buttons and callbacks, and Mini App deep links on Telegram mobile are pending approved pilot work. License selection remains pending.
+The local MVP uses SQLite and application-side reports. The Telegram transport is a mock. Group-post buttons, payment callbacks and Mini App deep links are verified locally. Actual Telegram registration, outbound delivery and Telegram mobile compatibility remain pilot checks. License selection remains pending.

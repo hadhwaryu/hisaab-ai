@@ -1,8 +1,9 @@
+import { telegramLink } from './launch.js';
 import { requireThat } from './identity.js';
 import { select } from './rotation.js';
 import { money } from './telegram.js';
 
-export function bot(r,i,l,t,update) {
+export function bot(r,i,l,t,update,mockGroup) {
   const message=update?.message;
   const user=String(message?.from?.id);
   requireThat(Number.isSafeInteger(message?.from?.id) && message.from.id>0 && typeof message.text==='string' && message.text.length<=1200,'Unsupported update');
@@ -13,11 +14,18 @@ export function bot(r,i,l,t,update) {
     i.claim(user,args[0]); return 'Claim submitted for administrator approval.';
   }
   if(['/start','/help'].includes(action)) return '/add 42.00 Dinner · /confirm · /next · /random · /balance · /settle · /pending · /stats · /dashboard';
-  if(action==='/dashboard') return 'Open the Hisab AI Mini App to manage expenses and settlements.';
   const groups=r.all('group').filter(g=>r.all('member',g.id).some(m=>m.active && m.user===user));
-  const group=message.chat?.type==='private' && groups.length===1 ? groups[0]:groups.find(g=>g.chat==='mock:'+message.chat?.id);
+  const group=message.chat?.type==='private'
+    ? (mockGroup ? groups.find(g=>g.id===mockGroup) : groups.length===1?groups[0]:null)
+    : groups.find(g=>g.chat==='mock:'+message.chat?.id);
+  if(action==='/dashboard' && !group) {
+    return {reply:'Open Hisab AI to choose a group.',reply_markup:{inline_keyboard:[[{text:'Open dashboard',url:telegramLink('')}]]}};
+  }
   requireThat(group,'No matching group membership',404);
   const actor=i.actor(user,group.id);
+  if(action==='/dashboard') return {reply:'Open the group dashboard.',reply_markup:{inline_keyboard:[
+    [{text:'Open dashboard',url:telegramLink('group_'+group.id)}]
+  ]}};
   const publicReply=message.chat?.type!=='private';
   if(publicReply && !group.named && ['/next','/random','/balance','/pending','/add','/confirm','/settle'].includes(action)) {
     return 'Open Hisab AI for this action.';

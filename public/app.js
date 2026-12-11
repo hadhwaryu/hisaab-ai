@@ -2,7 +2,16 @@ const shell=document.querySelector('#shell'), modal=document.querySelector('#mod
 const tabs=['Home','Expenses','Pay next','Analytics','Group'];
 const icons=['⌂','≡','↻','▥','♧'];
 let tab='Home', group=null, view=null, groups=[], config={}, page=0, draw=null, filtered=null, showBot=false, draft=null;
-let openedExpense=null, replacing=null;
+let openedExpense=null, replacing=null, linkedExpense=null;
+let startParam=new URLSearchParams(location.search).get('tgWebAppStartParam');
+const findExpense=key=>view?.expenses.find(expense=>expense.id===key) ?? (linkedExpense?.id===key?linkedExpense:null);
+const localLink=param=>'/?'+new URLSearchParams({tgWebAppStartParam:param});
+function mockButtons(message) {
+  const buttons=message.reply_markup?.inline_keyboard.flat() ?? [];
+  return buttons.map(item=>item.url
+    ? `<a class="message-link" href="${localLink(new URL(item.url).searchParams.get('startapp')??'')}">${esc(item.text)}</a>`
+    : button(esc(item.text),'callback','',message.id)).join('');
+}
 let token=sessionStorage.getItem('hisab-session')||'';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const usd=cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
@@ -31,14 +40,34 @@ function flash(message) {
   flash.timer=setTimeout(()=>notice.classList.remove('visible'),5500);
 }
 async function signIn(path,data) {
-  token=(await api(path,data)).token;
+  const signed=await api(path,data);
+  token=signed.token;
+  if(path==='/auth/telegram') startParam=signed.startParam;
   sessionStorage.setItem('hisab-session',token);
+  await enter();
+}
+async function enter() {
   await sync();
+  if(startParam) {
+    const param=startParam;
+    startParam=null;
+    try { await openLaunch(param); } catch(error) { flash(error.message); }
+  }
+}
+async function openLaunch(param) {
+  const target=await api('/mini-app/launch?'+new URLSearchParams({start:param}));
+  group=target.group; tab=target.expense?'Expenses':'Home'; page=0; filtered=null; draw=null; openedExpense=null; linkedExpense=target.expense ?? null;
+  await sync();
+  if(target.expense) details(target.expense.id);
+  if(target.share) await handle('pay',target.share);
 }
 async function sync() {
   groups=await api('/groups');
   if(!groups.some(g=>g.id===group)) group=groups[0]?.id??null;
   view=group?await api(route('?page='+page)):null;
+  if(linkedExpense?.group===group && !view.expenses.some(e=>e.id===linkedExpense.id)) {
+    linkedExpense=(await api('/mini-app/launch?start=expense_'+linkedExpense.id)).expense;
+  } else linkedExpense=null;
   render();
 }
 function heading(title,description,actions='') {
@@ -83,7 +112,7 @@ function expenseForm(original) {
     <button class="primary submit">Review split</button></form>`;
 }
 function details(key) {
-  const e=view.expenses.find(x=>x.id===key);
+  const e=findExpense(key);
   if(!e) return;
   openedExpense=key;
   const creditor=admin()||e.payer===view.actor.id;
@@ -153,9 +182,9 @@ function groupPage() {
     <button class="primary">Save settings</button></form>
     <p>Reminders go to the bound group during 8 a.m.–10 p.m. local time.</p>
     <div class="toolbar">${button('Remind now','remind')}${button('Refresh posts','refresh')}</div></section>`:''}${config.mock?`<section class="panel"><h2>Mock bot</h2><form data-form="bot"><label>Private command<input name="text" placeholder="/help" required></label><button>Send to mock bot</button></form>
-    ${showBot?`<pre>${esc(showBot)}</pre>`:''}</section>`:''}</div></div>
-    ${admin()?`<section class="panel"><h2>Mock group messages</h2>${view.messages.length?view.messages.map(m=>`<pre>${esc(m.text)}</pre>`).join(''):'<p class="empty">Bind a mock chat and confirm an expense to see its group post.</p>'}</section>
-    <section class="panel"><h2>Recent audit activity</h2>${view.audit.map(a=>`<div class="split-row"><span>${esc(a.action.replaceAll('.',' '))}<small>${name(a.actor)}</small></span><small>${esc(a.at.slice(0,10))}</small></div>`).join('')||'<p class="empty">No changes recorded.</p>'}</section>`:''}`;
+    ${showBot?`<pre>${esc(showBot.reply)}</pre><div class="toolbar">${mockButtons(showBot)}</div>`:''}</section>`:''}</div></div>
+    ${config.mock?`<section class="panel"><div class="section-title"><h2>Mock group messages</h2>${button('Refresh posts','refresh','text')}</div>${view.messages.length?view.messages.map(m=>`<article class="mock-message"><pre>${esc(m.text)}</pre><div class="toolbar">${mockButtons(m)}</div></article>`).join(''):'<p class="empty">Bind a mock chat and confirm an expense to see its group post.</p>'}</section>`:''}
+    ${admin()?`<section class="panel"><h2>Recent audit activity</h2>${view.audit.map(a=>`<div class="split-row"><span>${esc(a.action.replaceAll('.',' '))}<small>${name(a.actor)}</small></span><small>${esc(a.at.slice(0,10))}</small></div>`).join('')||'<p class="empty">No changes recorded.</p>'}</section>`:''}`;
 }
 function render() {
   if(!view) {
@@ -182,8 +211,14 @@ function dialog(title,html) {
   if(!modal.open) modal.showModal();
 }
 async function handle(action,key) {
-  const e=view?.expenses.find(x=>x.id===openedExpense);
+  const e=findExpense(openedExpense);
   const share=e?.shares.find(s=>s.id===key);
+  if(action==='callback') {
+    const message=view.messages.find(m=>m.id===key);
+    const data=message?.reply_markup.inline_keyboard.flat().find(item=>item.callback_data)?.callback_data;
+    const answer=await api('/mock/callback',{message:key,data});
+    return dialog('Telegram callback',`<p>${esc(answer.text)}</p><div class="toolbar">${mockButtons(answer)}</div>`);
+  }
   if(action==='tab') {tab=key;page=0;await sync();window.scrollTo(0,0);return;}
   if(action==='logout') {sessionStorage.removeItem('hisab-session');location.reload();return;}
   if(action==='close') {modal.close();return;}
@@ -272,7 +307,7 @@ async function submit(form) {
       flash(chat!==view.group.chat?'Chat updated. Save visibility consent separately.':'Settings saved');
       break;
     }
-    case 'bot': showBot=(await api('/mock/bot',{text:values.text})).reply;break;
+    case 'bot': showBot=await api('/mock/bot',{text:values.text,group});break;
   }
   if(modal.open) modal.close();
   await sync();
@@ -303,6 +338,7 @@ document.addEventListener('change',async event=>{
 });
 try {
   config=await api('/config');
+  if(!config.mock) startParam=null;
   if(!config.mock && !window.Telegram?.WebApp) {
     await new Promise(resolve=>{const script=document.createElement('script');script.src='https://telegram.org/js/telegram-web-app.js';
       script.onload=resolve;script.onerror=resolve;document.head.append(script);});
@@ -312,6 +348,6 @@ try {
     if(window.Telegram.WebApp.colorScheme==='dark') document.documentElement.dataset.theme='dark';
     await signIn('/auth/telegram',{initData:window.Telegram.WebApp.initData});
   } else if(token) {
-    try {await sync();} catch {token='';sessionStorage.removeItem('hisab-session');render();}
+    try {await enter();} catch {token='';sessionStorage.removeItem('hisab-session');render();}
   } else render();
 } catch(error) {render();flash(error.message);}

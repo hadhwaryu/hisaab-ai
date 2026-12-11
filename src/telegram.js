@@ -1,3 +1,4 @@
+import { telegramLink } from './launch.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { id, requireThat } from './identity.js';
 export const money=cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
@@ -29,7 +30,15 @@ export function telegram(r,l,deliver) {
     requireThat(/^mock:-[1-9][0-9]{0,17}$/.test(g.chat),'No bound mock group');
     const current=original && r.get('message',original);
     if(original && (!current || current.deleted || current.chat!==g.chat)) throw Object.assign(new Error('Message unavailable'),{stale:true});
-    const message={id:original || id(),group:g.id,chat:g.chat,kind,text,expense,at:current?.at ?? Date.now()};
+    const key=original || id();
+    const sequence=r.get('message-sequence',g.chat);
+    const telegramId=current?.telegramId ?? (sequence?.last ?? 0)+1;
+    const startParam=expense && r.get('expense',expense)?.state==='confirmed'?'expense_'+expense:'group_'+g.id;
+    const row=[{text:'Open dashboard',url:telegramLink(startParam)}];
+    if(startParam.startsWith('expense_')) row.push({text:'Report my payment',callback_data:'report:'+key});
+    const message={id:key,telegramId,group:g.id,chat:g.chat,kind,text,expense,at:current?.at ?? Date.now(),
+      reply_markup:{inline_keyboard:[row]}};
+    if(!current?.telegramId) r.put('message-sequence',{id:g.chat,last:telegramId});
     deliver?.(message);
     return r.put('message',message);
   }
@@ -91,9 +100,9 @@ export function telegram(r,l,deliver) {
       }
     },
     tick(now=Date.now()) {
-      for(const candidate of r.all('job').filter(j=>j.state==='ready' && j.due<=now)) r.atomic(()=>{
+      for(const candidate of r.all('job').filter(j=>(j.state==='ready' && j.due<=now) || (j.state==='delivered' && j.message && !r.get('message',j.message)?.reply_markup))) r.atomic(()=>{
         const j=r.get('job',candidate.id);
-        if(j.state!=='ready' || j.due>now) return;
+        if(j.state==='ready' ? j.due>now : j.state!=='delivered' || r.get('message',j.message)?.reply_markup) return;
         const g=r.get('group',j.group),e=r.get('expense',j.expense);
         if(!g.chat) {
           if(j.message) {
