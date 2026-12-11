@@ -35,7 +35,7 @@ export function ledger(r,i) {
   function refresh(e) {
     const old=r.get('job',e.id);
     r.put('expense',{...e,revision:e.revision+1});
-    r.put('job',{id:e.id,group:e.group,expense:e.id,state:'ready',due:Date.now(),attempts:0,
+    r.put('job',{id:e.id,group:e.group,expense:e.id,state:old?.state==='stale'?'stale':'ready',due:Date.now(),attempts:0,
       chat:old?.chat ?? null,message:old?.message ?? null});
   }
   function balance(s) {
@@ -50,7 +50,7 @@ export function ledger(r,i) {
       i.actor(user,group);
       requireThat(Array.isArray(input.attendees) && input.attendees.length && new Set(input.attendees).size===input.attendees.length &&
         input.attendees.every(key=>{const m=r.get('member',key);return m?.group===group && m.active;}),'Invalid attendees');
-      const date=input.date ?? new Date().toISOString().slice(0,10);
+      const date=input.date ?? new Intl.DateTimeFormat('sv-SE',{timeZone:r.get('group',group).timezone}).format();
       requireThat(typeof date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) &&
         new Date(date).toISOString().slice(0,10)===date,'Invalid event date');
       return r.put('event',{id:id(),group,title:label(input.title),date,venue:input.venue ? label(input.venue):'',attendees:input.attendees});
@@ -134,7 +134,7 @@ export function ledger(r,i) {
       requireThat(a.role==='admin' && r.get('job',key)?.state==='stale','Stale group post required',403);
       refresh(e);
       const j=r.get('job',key);
-      r.put('job',{...j,message:null});
+      r.put('job',{...j,message:null,state:'ready'});
       audit(r,e.group,a.id,'expense.repost',e.id);
       return {queued:true};
     }

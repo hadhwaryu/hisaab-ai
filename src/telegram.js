@@ -78,14 +78,22 @@ export function telegram(r,l,deliver) {
   return {
     messages,remind,
     requeue(group) {
-      for(const j of r.all('job',group)) if(j.state!=='stale') r.put('job',{...j,state:'ready',attempts:0,due:Date.now()});
       const g=r.get('group',group);
+      for(const j of r.all('job',group)) {
+        if(!g.named && j.message) {
+          const previous=r.get('message',j.message);
+          if(previous) r.put('message',{...previous,text:'Group expense'});
+        }
+        if(j.state!=='stale') r.put('job',{...j,state:'ready',attempts:0,due:Date.now()});
+      }
       if(!g.named) {
         for(const m of messages(group).filter(row=>row.kind==='digest')) r.put('message',{...m,text:'Group settlement reminder'});
       }
     },
     tick(now=Date.now()) {
-      for(const j of r.all('job').filter(j=>j.state==='ready' && j.due<=now)) r.atomic(()=>{
+      for(const candidate of r.all('job').filter(j=>j.state==='ready' && j.due<=now)) r.atomic(()=>{
+        const j=r.get('job',candidate.id);
+        if(j.state!=='ready' || j.due>now) return;
         const g=r.get('group',j.group),e=r.get('expense',j.expense);
         if(!g.chat) {
           if(j.message) {
