@@ -8,14 +8,9 @@ An admin-first expense ledger for groups that organize in Telegram. Record a bil
 
 [Play the browser tour](https://hadhwaryu.github.io/hisaab-ai/?tour=1) to switch tabs every three seconds. Select **Pause tab tour** to stay on a tab.
 
-<details>
-<summary>View the GIF preview</summary>
-
 [![Animated prototype tour of Home, Expenses, Pay next, Analytics, and Group](docs/screenshots/prototype-tour.gif)](https://hadhwaryu.github.io/hisaab-ai/prototype-tour.gif)
 
-If your viewer shows a still image, use the browser tour above. You can also [open the GIF directly](https://hadhwaryu.github.io/hisaab-ai/prototype-tour.gif).
-
-</details>
+*Home → Expenses → Pay next → Analytics → Group. The GIF holds each tab for three seconds, then loops.* [Open the GIF directly](https://hadhwaryu.github.io/hisaab-ai/prototype-tour.gif).
 
 ## Run locally
 
