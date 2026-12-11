@@ -192,6 +192,7 @@ try {
       await writeFile('docs/screenshots/'+name+'.png',Buffer.from(capture.data,'base64'));
     };
     await screenshot('overview',1440,1000,false);
+    await screenshot('overview-mobile',390,844,true);
     await click('[data-action=detail][data-key="'+dinner.id+'"]');
     await text('Original payer');
     await screenshot('settlements-mobile',390,844,true);
