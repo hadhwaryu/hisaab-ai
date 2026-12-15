@@ -2,28 +2,40 @@
 
 An admin-first expense ledger for groups that organize in Telegram. Record a bill for any friend, track external repayments, choose who fronts the next outing and see where the money went. Friends can activate their profiles later and keep their existing history.
 
-**Local MVP · Node.js 22 · SQLite · Mock Telegram**
+**Local MVP · Node.js 22.13+ · SQLite · Mock Telegram**
+
+[Run locally](#run-locally) · [Try the mock Telegram workflow](#try-the-mock-telegram-workflow) · [Verification](#verification)
 
 [Open the live prototype](https://hadhwaryu.github.io/hisaab-ai/) to try all five tabs with synthetic data.
 
 [Play the browser tour](https://hadhwaryu.github.io/hisaab-ai/?tour=1) to switch tabs every three seconds. Select **Pause tab tour** to stay on a tab.
 
+<details open>
+<summary>Browse the five prototype tabs with synthetic data</summary>
+
 [![Animated prototype tour of Home, Expenses, Pay next, Analytics, and Group](docs/screenshots/prototype-tour.gif)](https://hadhwaryu.github.io/hisaab-ai/prototype-tour.gif)
+
+</details>
 
 *Home → Expenses → Pay next → Analytics → Group. The GIF holds each tab for three seconds, then loops.* [Open the GIF directly](https://hadhwaryu.github.io/hisaab-ai/prototype-tour.gif).
 
 ## From outing to settled bill
 
-Choose who fronts the bill, review the split, and share it with the group. Hisab AI updates the original Telegram post as repayments are reported and confirmed.
+Choose who fronts the bill, review the split, and share it with the group. Hisab AI updates the original mock Telegram post as repayments are reported and confirmed.
+
+<details open>
+<summary>Watch Sam’s share change from Unpaid to Sent to Paid</summary>
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/telegram-repayment-confirmed.png">
   <img src="docs/screenshots/telegram-repayment-loop.gif" width="432" height="356" alt="The same mock Telegram dinner post updates Sam’s $45 share from Unpaid to Sent to Paid.">
 </picture>
 
+</details>
+
 In this mock example, Sam reports an external payment and the post shows **Sent**. When the original payer or an admin confirms receipt, it shows **Paid ✓**. [View the still image](docs/screenshots/telegram-repayment-confirmed.png).
 
-<details>
+<details open>
 <summary>See the four-step walkthrough</summary>
 
 ![Local app screenshots and illustrated mock Telegram posts show how to select attendees and draw a payer, confirm the split, share the bill, and verify repayment.](docs/screenshots/product-walkthrough.png)
@@ -32,20 +44,26 @@ In this mock example, Sam reports an external payment and the post shows **Sent*
 
 ## Run locally
 
-Use Node.js 22.13 or later. The app has no npm package dependencies.
+Use Node.js 22.13 or later. The app has no npm package dependencies. On a fresh database, the seed creates a synthetic ten-person group with an empty ledger. Running it again keeps the existing seeded group.
 
 ```sh
+git clone https://github.com/hadhwaryu/hisaab-ai.git
+cd hisaab-ai
 npm run seed
 npm start
 ```
 
-Open [127.0.0.1:3000](http://127.0.0.1:3000) and sign in with mock user ID `1`. The seed creates a synthetic ten-person crew with an empty ledger.
+1. Open [127.0.0.1:3000](http://127.0.0.1:3000), keep mock user ID `1`, and select **Sign in locally**.
+2. Select **+ Add expense**. Enter `Saturday dinner` and `90.00`. Keep Alex as the payer and **Equal split** selected. Under **Who’s splitting it?**, clear everyone except Alex and Sam.
+3. Select **Review split**. Check that Alex and Sam each have a $45 share, then select **Confirm expense**. Look for **Expense recorded** in **Expenses**.
+4. Open the dinner and select **Record payment** on Sam’s share to try a partial or full repayment. Enter a sample amount and select **Save payment**.
 
-1. Select **Add expense**. Enter a sample bill, choose a payer, and select the friends who shared it.
-2. Select **Review split**, check each share, then select **Confirm expense**.
-3. Open the bill under **Expenses** and select **Record payment** on a share. Enter a sample partial or full repayment.
+<details open>
+<summary>See the group overview after adding sample bills and repayments</summary>
 
 ![Mobile group overview with outstanding balances, spending totals and recent expenses](docs/screenshots/overview-mobile.png)
+
+</details>
 
 *Running local app with synthetic bills and repayments.* [View the desktop overview](docs/screenshots/overview.png).
 
@@ -64,6 +82,9 @@ Local checks cover group-post buttons, payment callbacks, and Mini App deep link
 
 The admin can suggest who pays next, then record the bill and confirm the split. The local Telegram mock posts a group summary and refreshes it as repayments are reported and confirmed. Money moves outside Hisab AI.
 
+<details open>
+<summary>How one mock group post tracks a bill through confirmation</summary>
+
 ```mermaid
 flowchart TD
     A[Suggest next payer · optional] --> B[Record bill and confirm split]
@@ -80,6 +101,8 @@ flowchart TD
     class B,C,D,F,G main;
     class E pending;
 ```
+
+</details>
 
 See the [local architecture](docs/architecture.md#local-mvp-runtime) for how the ledger and delivery worker fit together, the [group-first rules](docs/group-first.md) for settlement exceptions, and the [visual guide](docs/visual-guide.md) for earlier designs.
 
@@ -98,11 +121,21 @@ In the synthetic demo, a member reports a $10 repayment. The expense detail and 
 
 ### Mobile settlement detail
 
+<details open>
+<summary>Compare payment states on a single expense</summary>
+
 ![Mobile expense detail with synthetic payment states](docs/screenshots/settlements-mobile.png)
+
+</details>
 
 ### Spending analytics
 
+<details open>
+<summary>Explore the spending report with synthetic expenses</summary>
+
 ![Desktop spending report from synthetic expenses](docs/screenshots/analytics.png)
+
+</details>
 
 [View spending analytics at full size](docs/screenshots/analytics.png).
 
@@ -152,7 +185,7 @@ The browser checks use an isolated Chromium profile. Set `CHROME_BIN` if Chrome 
 
 ## Design reference
 
-<details>
+<details open>
 <summary>Standalone prototype and synthetic screenshots</summary>
 
 Follow the [local preview instructions](docs/visual-guide.md#preview-the-design-prototype) to try all five prototype tabs with fictional data.
